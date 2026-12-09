@@ -7,6 +7,13 @@
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
+    # Insured sum => day coefficient. Add or change entries here, no code change required.
+    app.travel_insurance.coefficients:
+        30000: 0.6
+        50000: 0.8
+    # Currency codes offered by the application.
+    app.travel_insurance.currencies: ['EUR', 'USD']
+    app.travel_insurance.cbr_base_url: 'https://www.cbr.ru/scripts/XML_daily.asp'
 
 services:
     # default configuration for services in *this* file
@@ -19,5 +26,24 @@ services:
     App\:
         resource: '../src/'
 
-    # add more service definitions when explicit configuration is needed
-    # please note that last definitions always *replace* previous ones
+    App\TravelInsurance\Infrastructure\ConfigCoefficientResolver:
+        arguments:
+            $coefficients: '%app.travel_insurance.coefficients%'
+
+    App\TravelInsurance\Infrastructure\CbrExchangeRateProvider:
+        arguments:
+            $baseUrl: '%app.travel_insurance.cbr_base_url%'
+            $supportedCurrencies: '%app.travel_insurance.currencies%'
+
+    App\TravelInsurance\Domain\CoefficientResolver:
+        alias: App\TravelInsurance\Infrastructure\ConfigCoefficientResolver
+
+    App\TravelInsurance\Domain\ExchangeRateProvider:
+        alias: App\TravelInsurance\Infrastructure\CbrExchangeRateProvider
+
+when@test:
+    services:
+        App\Tests\Stub\FixedExchangeRateProvider: ~
+
+        App\TravelInsurance\Domain\ExchangeRateProvider:
+            alias: App\Tests\Stub\FixedExchangeRateProvider
