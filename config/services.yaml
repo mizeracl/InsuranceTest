@@ -11,6 +11,7 @@ parameters:
     app.travel_insurance.coefficients:
         30000: 0.6
         50000: 0.8
+
     # Currency codes offered by the application.
     app.travel_insurance.currencies: ['EUR', 'USD']
     app.travel_insurance.cbr_base_url: 'https://www.cbr.ru/scripts/XML_daily.asp'

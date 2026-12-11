@@ -30,9 +30,4 @@ final readonly class Currency
     {
         return $this->code;
     }
-
-    public function equals(self $other): bool
-    {
-        return $this->code === $other->code;
-    }
 }
