@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Расчёт стоимости ВЗР</title>
+    <style>
+        body { font-family: system-ui, sans-serif; max-width: 560px; margin: 40px auto; padding: 0 16px; }
+        h1 { font-size: 1.4rem; }
+        form { display: grid; gap: 12px; margin: 20px 0; }
+        label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; }
+        input, select, button { padding: 8px; font-size: 1rem; }
+        small { color: #777; font-weight: normal; }
+        button { cursor: pointer; }
+        #status { font-weight: bold; margin-top: 12px; }
+        #result {
+            background: #f0f0f0;
+            color: #111;
+            padding: 12px;
+            border-radius: 6px;
+            overflow-x: auto;
+            white-space: pre;
+            font-family: monospace;
+            font-size: 0.85rem;
+            min-height: 20px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Расчёт стоимости страхования (ВЗР)</h1>
+
+    <form id="calc-form">
+        <label>Страховая сумма
+            <input type="number" name="insuranceSum" value="{{ coefficients|keys|first|default(30000) }}" min="1" step="1" required>
+            <small>Доступно: {% for sum, coefficient in coefficients %}{{ sum }} (коэфф. {{ coefficient }}){% if not loop.last %}, {% endif %}{% endfor %}</small>
+        </label>
+        <label>Дата начала
+            <input type="date" name="startDate" value="2025-10-01" required>
+        </label>
+        <label>Дата окончания
+            <input type="date" name="endDate" value="2025-10-03" required>
+        </label>
+        <label>Валюта
+            <select name="currency">
+                {% for currency in currencies %}
+                    <option value="{{ currency }}">{{ currency }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <button type="submit">Рассчитать</button>
+    </form>
+
+    <div id="status"></div>
+    <pre id="result"></pre>
+
+    <script>
+        const form = document.getElementById('calc-form');
+        const statusEl = document.getElementById('status');
+        const resultEl = document.getElementById('result');
+
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+
+            const payload = {
+                insuranceSum: parseInt(form.insuranceSum.value, 10),
+                startDate: form.startDate.value,
+                endDate: form.endDate.value,
+                currency: form.currency.value,
+            };
+
+            statusEl.textContent = '';
+            resultEl.textContent = 'Расчёт…';
+
+            try {
+                const response = await fetch('/api/v1/travel-insurance/price', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                });
+
+                const body = await response.json();
+                statusEl.textContent = 'HTTP ' + response.status + (response.ok ? ' OK' : '');
+                resultEl.textContent = JSON.stringify(body, null, 2);
+            } catch (error) {
+                statusEl.textContent = 'Ошибка запроса';
+                resultEl.textContent = error.message;
+            }
+        });
+    </script>
+</body>
+</html>
